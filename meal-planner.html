@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kristy's Weekly Meal Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FDFAF5;--surface:#F7F2E8;--card:#FFFFFF;--border:#E8DDD0;--border-light:#F0E8DC;
+    --plum:#5C3D5E;--plum-light:#8A5E8C;--plum-pale:#F0E8F2;
+    --amber:#C4813A;--amber-pale:#FDF3E8;--amber-dim:#E8C89A;
+    --sage:#5A7A5C;--sage-pale:#EDF4EE;
+    --teal:#3A7A7A;--teal-pale:#E8F4F4;
+    --text:#2A2025;--text-mid:#7A6872;--text-dim:#B0A0AA;
+    --shadow:rgba(92,61,94,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);font-family:'Jost',sans-serif;color:var(--text);min-height:100vh;padding-bottom:60px;}
+
+  .header{background:var(--plum);padding:40px 24px 32px;text-align:center;position:relative;overflow:hidden;}
+  .header::before{content:'';position:absolute;top:-80px;right:-80px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,0.04);}
+  .header::after{content:'';position:absolute;bottom:-50px;left:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,0.04);}
+  .header-eyebrow{font-size:10px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--amber-dim);margin-bottom:10px;}
+  .header h1{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:600;color:#fff;line-height:1.1;margin-bottom:8px;}
+  .header h1 em{font-style:italic;color:var(--amber-dim);}
+  .header-sub{font-size:13px;color:rgba(255,255,255,0.6);font-weight:300;line-height:1.6;}
+
+  .week-nav{display:flex;align-items:center;justify-content:space-between;background:var(--plum);padding:0 20px 18px;max-width:600px;margin:0 auto;}
+  .week-btn{background:rgba(255,255,255,0.1);border:none;color:white;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.2s;}
+  .week-btn:hover{background:rgba(255,255,255,0.2);}
+  .week-label{font-size:13px;font-weight:500;color:rgba(255,255,255,0.85);letter-spacing:0.5px;}
+
+  .tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;overflow-x:auto;}
+  .tab{flex:1;min-width:65px;padding:12px 6px;text-align:center;font-size:11px;font-weight:600;letter-spacing:0.3px;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.2s;white-space:nowrap;}
+  .tab.active{color:var(--plum);border-bottom-color:var(--plum);}
+  .tab:hover:not(.active){color:var(--text-mid);}
+  .tab-icon{display:block;font-size:16px;margin-bottom:2px;}
+
+  .content{padding:0 16px;max-width:600px;margin:0 auto;}
+  .panel{display:none;}
+  .panel.active{display:block;animation:fadeUp 0.25s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  .summary-bar{display:flex;gap:8px;padding:16px 0 4px;}
+  .summary-chip{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 8px;text-align:center;box-shadow:0 1px 4px var(--shadow);}
+  .summary-val{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--plum);line-height:1;margin-bottom:2px;}
+  .summary-lbl{font-size:9px;font-weight:600;color:var(--text-dim);letter-spacing:0.5px;text-transform:uppercase;}
+
+  .day-section{margin-top:18px;}
+  .day-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .day-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--plum);}
+  .day-protein{font-size:11px;font-weight:600;color:var(--sage);letter-spacing:0.5px;}
+  .day-divider{height:1px;background:var(--border-light);margin-bottom:10px;}
+
+  .meal-slot{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px var(--shadow);transition:box-shadow 0.2s;}
+  .meal-slot:hover{box-shadow:0 3px 10px var(--shadow);}
+  .meal-slot-header{display:flex;align-items:center;padding:10px 14px 8px;gap:10px;cursor:pointer;}
+  .meal-type-badge{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px;border-radius:20px;flex-shrink:0;}
+  .badge-b{background:var(--amber-pale);color:var(--amber);}
+  .badge-l{background:var(--sage-pale);color:var(--sage);}
+  .badge-d{background:var(--plum-pale);color:var(--plum);}
+  .badge-fd{background:var(--teal-pale);color:var(--teal);}
+  .meal-slot-name{flex:1;font-size:14px;font-weight:500;color:var(--text);}
+  .meal-slot-name.empty{color:var(--text-dim);font-weight:400;font-style:italic;}
+  .meal-slot-macros{font-size:11px;color:var(--text-mid);font-weight:400;}
+  .meal-slot-protein{font-weight:600;color:var(--sage);}
+
+  .meal-picker{display:none;border-top:1px solid var(--border-light);padding:10px 12px 12px;background:var(--surface);}
+  .meal-picker.open{display:block;}
+  .picker-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+  .picker-cat{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin:10px 0 5px;padding-left:2px;}
+  .picker-option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:all 0.15s;background:var(--card);}
+  .picker-option:hover{border-color:var(--border);background:#fff;}
+  .picker-option.selected{border-color:var(--plum-light);background:var(--plum-pale);}
+  .picker-emoji{font-size:18px;flex-shrink:0;}
+  .picker-name{flex:1;font-size:13px;font-weight:500;color:var(--text);}
+  .picker-meta{font-size:11px;color:var(--text-mid);}
+  .picker-meta span{font-weight:600;color:var(--sage);}
+
+  .picker-custom{margin-top:8px;padding:10px 12px;background:var(--card);border-radius:8px;border:1px dashed var(--border);}
+  .picker-custom-title{font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:8px;}
+  .picker-custom input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);font-family:'Jost',sans-serif;font-size:13px;margin-bottom:6px;outline:none;}
+  .picker-custom-row{display:flex;gap:6px;margin-bottom:8px;}
+  .picker-custom-row input{margin-bottom:0;}
+  .picker-custom-save{width:100%;padding:8px;background:var(--plum);color:white;border:none;border-radius:6px;font-family:'Jost',sans-serif;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:0.5px;transition:background 0.2s;}
+  .picker-custom-save:hover{background:var(--plum-light);}
+
+  .grocery-section{margin-top:20px;}
+  .grocery-heading{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:var(--plum);margin-bottom:4px;}
+  .grocery-sub{font-size:12px;color:var(--text-mid);margin-bottom:16px;}
+  .grocery-category{margin-bottom:16px;}
+  .grocery-cat-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:8px;}
+  .grocery-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 14px;margin-bottom:6px;cursor:pointer;box-shadow:0 1px 3px var(--shadow);transition:all 0.15s;}
+  .grocery-item:hover{transform:translateX(2px);}
+  .grocery-item.checked{opacity:0.45;}
+  .grocery-item.checked .grocery-item-name{text-decoration:line-through;}
+  .grocery-cb{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+  .grocery-item.checked .grocery-cb{background:var(--sage);border-color:var(--sage);}
+  .grocery-cb-inner{color:white;font-size:10px;font-weight:800;display:none;}
+  .grocery-item.checked .grocery-cb-inner{display:block;}
+  .grocery-item-name{flex:1;font-size:14px;color:var(--text);font-weight:400;}
+  .grocery-empty{text-align:center;padding:40px 20px;color:var(--text-dim);font-size:14px;line-height:1.7;}
+  .grocery-empty-icon{font-size:36px;display:block;margin-bottom:10px;opacity:0.5;}
+
+  .tip-block{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:16px 18px;margin-bottom:10px;box-shadow:0 1px 4px var(--shadow);border-left:3px solid var(--plum);margin-top:16px;}
+  .tip-block.amber{border-left-color:var(--amber);}
+  .tip-block.sage{border-left-color:var(--sage);}
+  .tip-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;}
+  .tip-body{font-size:13px;color:var(--text-mid);font-weight:300;line-height:1.6;}
+
+  .reset-btn{display:block;width:100%;margin-top:16px;padding:12px;background:transparent;border:1px solid var(--border);border-radius:10px;color:var(--text-dim);font-family:'Jost',sans-serif;font-size:13px;font-weight:500;cursor:pointer;letter-spacing:0.5px;transition:all 0.2s;}
+  .reset-btn:hover{background:var(--surface);color:var(--text-mid);}
+  .save-note{font-size:11px;color:var(--text-dim);text-align:center;padding:8px 0 0;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Kristy's Kitchen</div>
+  <h1>Weekly <em>Meal Planner</em></h1>
+  <p class="header-sub">Plan your week, hit your protein, stress less.<br>Saves automatically across sessions.</p>
+</div>
+
+<div class="week-nav">
+  <button class="week-btn" onclick="changeWeek(-1)">&#8249;</button>
+  <span class="week-label" id="week-label">Loading...</span>
+  <button class="week-btn" onclick="changeWeek(1)">&#8250;</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(this,'planner')"><span class="tab-icon">📅</span>Planner</div>
+  <div class="tab" onclick="switchTab(this,'grocery')"><span class="tab-icon">🛒</span>Grocery</div>
+  <div class="tab" onclick="switchTab(this,'tips')"><span class="tab-icon">💡</span>Tips</div>
+</div>
+
+<div class="content">
+
+<div class="panel active" id="panel-planner">
+  <div class="summary-bar">
+    <div class="summary-chip"><div class="summary-val" id="sum-protein">0g</div><div class="summary-lbl">avg protein</div></div>
+    <div class="summary-chip"><div class="summary-val" id="sum-cal">0</div><div class="summary-lbl">avg calories</div></div>
+    <div class="summary-chip"><div class="summary-val" id="sum-planned">0/7</div><div class="summary-lbl">days planned</div></div>
+  </div>
+  <div id="days-container"></div>
+  <div class="save-note">&#10003; Meal plans save automatically and persist across sessions</div>
+  <button class="reset-btn" onclick="resetWeek()">&#8635; Clear This Week's Plan</button>
+</div>
+
+<div class="panel" id="panel-grocery">
+  <div class="grocery-section">
+    <div style="padding-top:16px;">
+      <div class="grocery-heading">Grocery List</div>
+      <div class="grocery-sub">Auto-generated from your weekly plan. Checked items save automatically!</div>
+    </div>
+    <div id="grocery-container"><div class="grocery-empty"><span class="grocery-empty-icon">&#128722;</span>Plan some meals first and your grocery list will appear here automatically.</div></div>
+    <button class="reset-btn" onclick="resetGrocery()">&#8635; Uncheck All Items</button>
+  </div>
+</div>
+
+<div class="panel" id="panel-tips">
+  <div class="tip-block"><div class="tip-title">&#128274; Lock in breakfast every day</div><div class="tip-body">Your Chocolate PB Smoothie (39g protein!) or Berry Flax Smoothie should be non-negotiable. Hitting nearly 40g before 9am makes the rest of the day so much easier.</div></div>
+  <div class="tip-block amber"><div class="tip-title">&#128230; Prep 2-3 lunches on Sunday</div><div class="tip-body">Lentil soup, white bean bowls, and Greek yogurt all keep well. Prep them Sunday so your WFH week lunches are grab-and-go with zero decision fatigue.</div></div>
+  <div class="tip-block sage"><div class="tip-title">&#127869; My Dinner vs. Family Dinner</div><div class="tip-body">Use Family Dinner for what everyone's eating. Use My Dinner for your personal higher-protein lighter option on nights you eat something different. On nights you eat the same, just fill in Family Dinner.</div></div>
+  <div class="tip-block"><div class="tip-title">&#128167; Water before every meal</div><div class="tip-body">A full glass before breakfast, lunch, and dinner reduces hunger and helps you stay within your calorie goal without feeling deprived.</div></div>
+  <div class="tip-block amber"><div class="tip-title">&#129472; Protein snacks = your safety net</div><div class="tip-body">Keep cheese sticks, Greek yogurt, and protein shakes visible and stocked. When cravings hit, you want the right choice to be the easy choice.</div></div>
+  <div class="tip-block sage"><div class="tip-title">&#127806; Family dinner strategy</div><div class="tip-body">Taco bars, pasta nights, and egg-based dishes are great for the whole family. Adjust your portions and add a protein shake or salad to hit your macros without cooking two full meals.</div></div>
+</div>
+
+</div>
+
+<script>
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+function saveData(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch(e) {}
+}
+function loadData(key, fallback) {
+  try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch(e) { return fallback; }
+}
+
+// ─── MEAL DATA ────────────────────────────────────────────────────────────────
+var MEALS = {
+  breakfast:[
+    {id:'b1',emoji:'&#127754;',name:'Chocolate PB Smoothie',protein:39,cal:405,groceries:['Protein powder','Banana','Peanut butter']},
+    {id:'b2',emoji:'&#129739;',name:'Berry Flax Smoothie',protein:25,cal:290,groceries:['Protein powder','Mixed berries','Ground flaxseed','Banana']}
+  ],
+  lunch:[
+    {id:'l1',emoji:'&#129379;',name:'Lentil Soup + Parmesan',protein:28,cal:350,groceries:['Canned lentil soup','Parmesan cheese']},
+    {id:'l2',emoji:'&#127813;',name:'White Beans + Ricotta',protein:30,cal:370,groceries:['White beans','Marinara sauce','Ricotta cheese','Parmesan cheese']},
+    {id:'l3',emoji:'&#127790;',name:'Black Bean Pita',protein:28,cal:375,groceries:["Joseph's flax pita",'Black beans','Shredded cheese']},
+    {id:'l4',emoji:'&#129371;',name:'Greek Yogurt Bowl',protein:25,cal:310,groceries:['Chobani Greek yogurt','Protein granola','Blueberries']}
+  ],
+  dinner:[
+    {id:'d1',emoji:'&#129367;',name:'Same as Family Dinner',protein:0,cal:0,groceries:[]},
+    {id:'d2',emoji:'&#127829;',name:'Salad + Whey Shake',protein:25,cal:250,groceries:['Salad mix','Clear whey protein']},
+    {id:'d3',emoji:'&#127837;',name:'Protein Pasta + Marinara',protein:28,cal:400,groceries:['Protein pasta','Marinara sauce','Parmesan cheese']},
+    {id:'d4',emoji:'&#127790;',name:'Lentil Tacos',protein:27,cal:400,groceries:['Lentils','Taco shells','Taco seasoning','Shredded cheese','Salsa']},
+    {id:'d5',emoji:'&#129379;',name:'Eggs + Toast + Veggies',protein:26,cal:350,groceries:['Eggs','Whole grain bread','Mixed vegetables']},
+    {id:'d6',emoji:'&#127829;',name:'Pizza + Salad',protein:22,cal:425,groceries:['Pizza (store-bought)','Salad mix']}
+  ],
+  family:[
+    {id:'f1',emoji:'&#127837;',name:'Pasta with Marinara',cat:'Pasta Night',groceries:['Pasta','Marinara sauce','Parmesan cheese']},
+    {id:'f2',emoji:'&#127807;',name:'Pasta with Pesto',cat:'Pasta Night',groceries:['Pasta','Pesto sauce','Parmesan cheese']},
+    {id:'f3',emoji:'&#129382;',name:'Pasta with Garlic & Broccoli',cat:'Pasta Night',groceries:['Pasta','Broccoli','Garlic','Olive oil']},
+    {id:'f4',emoji:'&#129472;',name:'Baked Ziti',cat:'Pasta Night',groceries:['Ziti pasta','Marinara sauce','Ricotta cheese','Mozzarella']},
+    {id:'f5',emoji:'&#129472;',name:'Mac and Cheese',cat:'Pasta Night',groceries:['Macaroni','Cheddar cheese','Butter','Milk']},
+    {id:'f6',emoji:'&#129382;',name:'Gnocchi with Broccoli & Peas',cat:'Pasta Night',groceries:['Gnocchi','Broccoli','Peas','Olive oil','Parmesan cheese']},
+    {id:'f7',emoji:'&#129455;',name:'Perogies with Peas',cat:'Pasta Night',groceries:['Perogies','Peas','Butter','Sour cream']},
+    {id:'f8',emoji:'&#127819;',name:'Lemon Orzo Peas',cat:'Pasta Night',groceries:['Orzo','Peas','Lemon','Parmesan cheese']},
+    {id:'f9',emoji:'&#127828;',name:'Mushroom Burgers',cat:'Sandwiches',groceries:['Portobello mushrooms','Burger buns','Lettuce','Tomato','Cheese']},
+    {id:'f10',emoji:'&#127807;',name:'Veggie Burgers',cat:'Sandwiches',groceries:['Veggie burger patties','Burger buns','Lettuce','Tomato']},
+    {id:'f11',emoji:'&#129738;',name:'Blackbean Burgers',cat:'Sandwiches',groceries:['Black beans','Burger buns','Taco seasoning','Lettuce','Tomato']},
+    {id:'f12',emoji:'&#129414;',name:'Falafel Burgers',cat:'Sandwiches',groceries:['Falafel','Pita or buns','Tzatziki','Lettuce','Tomato']},
+    {id:'f13',emoji:'&#129330;',name:'Eggplant Parm Subs',cat:'Sandwiches',groceries:['Eggplant','Sub rolls','Marinara sauce','Mozzarella']},
+    {id:'f14',emoji:'&#127813;',name:'Caprese Sub',cat:'Sandwiches',groceries:['Sub rolls','Fresh mozzarella','Tomato','Basil','Balsamic glaze']},
+    {id:'f15',emoji:'&#127829;',name:'Pizza',cat:'Pizza Night',groceries:['Pizza dough','Marinara sauce','Mozzarella','Toppings']},
+    {id:'f16',emoji:'&#127829;',name:'English Muffin Pizza',cat:'Pizza Night',groceries:['English muffins','Marinara sauce','Mozzarella']},
+    {id:'f17',emoji:'&#127829;',name:'Homemade Pizzas',cat:'Pizza Night',groceries:['Pizza dough','Marinara sauce','Mozzarella','Toppings']},
+    {id:'f18',emoji:'&#129427;',name:'Flat Bread Pizza',cat:'Pizza Night',groceries:['Flatbread','Marinara sauce','Mozzarella','Toppings']},
+    {id:'f19',emoji:'&#128031;',name:'Fish Fillet + Quinoa Salad',cat:'Fish & Seafood',groceries:['Fish fillets','Quinoa','Salad mix']},
+    {id:'f20',emoji:'&#128031;',name:'Fish Fillet + Lentil Soup',cat:'Fish & Seafood',groceries:['Fish fillets','Canned lentil soup']},
+    {id:'f21',emoji:'&#129424;',name:'Coconut Shrimp + Salad',cat:'Fish & Seafood',groceries:['Shrimp','Coconut flakes','Salad mix']},
+    {id:'f22',emoji:'&#129424;',name:'Coconut Shrimp + Minestrone',cat:'Fish & Seafood',groceries:['Shrimp','Coconut flakes','Minestrone soup']},
+    {id:'f23',emoji:'&#128031;',name:'Fish Fillet & Lemon Orzo',cat:'Fish & Seafood',groceries:['Fish fillets','Orzo','Lemon','Parmesan cheese']},
+    {id:'f24',emoji:'&#129379;',name:'Egg Omelet with Toast',cat:'Breakfast for Dinner',groceries:['Eggs','Whole grain bread','Cheese','Mixed vegetables']},
+    {id:'f25',emoji:'&#129370;',name:'Egg Totcho Bowls',cat:'Breakfast for Dinner',groceries:['Eggs','Tater tots','Shredded cheese','Salsa','Sour cream']},
+    {id:'f26',emoji:'&#127790;',name:'Lentil Tacos',cat:'Mexican Night',groceries:['Lentils','Taco shells','Taco seasoning','Shredded cheese','Salsa']},
+    {id:'f27',emoji:'&#129360;',name:'Black Bean Sweet Potato Tacos',cat:'Mexican Night',groceries:['Black beans','Sweet potato','Taco shells','Taco seasoning','Shredded cheese']},
+    {id:'f28',emoji:'&#129427;',name:'Quesadilla (Beans & Cheese)',cat:'Mexican Night',groceries:['Flour tortillas','Black beans','Shredded cheese','Salsa','Sour cream']},
+    {id:'f29',emoji:'&#127807;',name:'Supreme Crunch Wrap',cat:'Mexican Night',groceries:['Flour tortillas','Tostadas','Black beans','Shredded cheese','Sour cream','Salsa']},
+    {id:'f30',emoji:'&#129382;',name:'Broccoli Tacos',cat:'Mexican Night',groceries:['Broccoli','Taco shells','Taco seasoning','Shredded cheese','Salsa']},
+    {id:'f31',emoji:'&#127834;',name:'Pea Risotto Lemon',cat:'Rice Night',groceries:['Arborio rice','Peas','Lemon','Parmesan cheese','Vegetable broth']},
+    {id:'f32',emoji:'&#127798;',name:'Southwest Quinoa Bowl',cat:'Rice Night',groceries:['Quinoa','Black beans','Corn','Salsa','Shredded cheese']},
+    {id:'f33',emoji:'&#129745;',name:'Stuffed Peppers',cat:'Rice Night',groceries:['Bell peppers','Rice','Black beans','Marinara sauce','Shredded cheese']},
+    {id:'f34',emoji:'&#129382;',name:'Quinoa with Roasted Veggies',cat:'Rice Night',groceries:['Quinoa','Mixed vegetables','Olive oil','Parmesan cheese']},
+    {id:'f35',emoji:'&#127835;',name:'Red Lentil Curry',cat:'Rice Night',groceries:['Red lentils','Coconut milk','Curry powder','Rice']},
+    {id:'f36',emoji:'&#128099;',name:'Try a New Recipe',cat:'Misc',groceries:[]},
+    {id:'f37',emoji:'&#128757;',name:'Take Out',cat:'Misc',groceries:[]},
+    {id:'f38',emoji:'&#127869;',name:'Other',cat:'Misc',groceries:[]}
+  ]
+};
+
+var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var weekOffset = 0;
+var plan = {};
+var checkedGroceries = {};
+var openPicker = null;
+
+// ─── WEEK KEY ─────────────────────────────────────────────────────────────────
+function getWeekKey(offset) {
+  var d = new Date();
+  d.setDate(d.getDate() - d.getDay() + offset * 7);
+  return 'meal-week-' + d.toISOString().slice(0,10).substring(0,7) + '-' + getWeekNum(d);
+}
+function getWeekNum(d) {
+  var start = new Date(d.getFullYear(),0,1);
+  return Math.ceil(((d - start)/86400000 + start.getDay() + 1)/7);
+}
+function getWeekDates(offset) {
+  var today = new Date();
+  var sun = new Date(today); sun.setDate(today.getDate()-today.getDay()+offset*7);
+  return Array.from({length:7},function(_,i){var d=new Date(sun);d.setDate(sun.getDate()+i);return d;});
+}
+function fmtDate(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+
+// ─── PLAN STATE ───────────────────────────────────────────────────────────────
+function emptyWeek(){var w={};for(var i=0;i<7;i++)w[i]={b:null,l:null,d:null,fd:null};return w;}
+function getPlan(){
+  var key=getWeekKey(weekOffset);
+  if(!plan[key]) plan[key]=emptyWeek();
+  return plan[key];
+}
+
+// ─── STORAGE INIT ─────────────────────────────────────────────────────────────
+function init() {
+  // Load all weeks from storage
+  var key = getWeekKey(weekOffset);
+  var saved = loadData(key, null);
+  if (saved) plan[key] = saved;
+  // Load grocery checks
+  var gc = loadData('meal-grocery-checks', {});
+  checkedGroceries = gc;
+  renderPlanner();
+  renderGrocery();
+}
+
+function persistPlan() {
+  var key = getWeekKey(weekOffset);
+  saveData(key, getPlan());
+}
+function persistGrocery() {
+  saveData('meal-grocery-checks', checkedGroceries);
+}
+
+// ─── RENDER PLANNER ───────────────────────────────────────────────────────────
+function renderPlanner(){
+  var dates=getWeekDates(weekOffset);
+  document.getElementById('week-label').textContent=fmtDate(dates[0])+' - '+fmtDate(dates[6]);
+  var today=new Date();today.setHours(0,0,0,0);
+  var wp=getPlan();
+  var container=document.getElementById('days-container');
+  container.innerHTML='';
+  var totalP=0,totalC=0,daysP=0;
+
+  dates.forEach(function(date,i){
+    var day=wp[i];
+    var dp=[day.b,day.l,day.d].reduce(function(s,m){return s+(m&&m.protein?m.protein:0);},0);
+    var dc=[day.b,day.l,day.d].reduce(function(s,m){return s+(m&&m.cal?m.cal:0);},0);
+    var anyMine=day.b||day.l||day.d;
+    if(anyMine){totalP+=dp;totalC+=dc;daysP++;}
+    var isToday=date.getTime()===today.getTime();
+    var sec=document.createElement('div');
+    sec.className='day-section';
+    sec.innerHTML=
+      '<div class="day-header">'+
+        '<div class="day-name">'+DAYS[i]+(isToday?' <span style="font-size:11px;color:var(--amber);font-family:Jost,sans-serif;font-weight:600;"> today</span>':'')+' </div>'+
+        (anyMine?'<div class="day-protein">'+dp+'g &middot; '+dc+' cal</div>':'')+
+      '</div>'+
+      '<div class="day-divider"></div>'+
+      makeSlot(i,'b','Breakfast','badge-b',day.b,'breakfast')+
+      makeSlot(i,'l','Lunch','badge-l',day.l,'lunch')+
+      makeSlot(i,'d','My Dinner','badge-d',day.d,'dinner')+
+      makeSlot(i,'fd','Family Dinner','badge-fd',day.fd,'family');
+    container.appendChild(sec);
+  });
+
+  // Wire events
+  container.querySelectorAll('.meal-slot-header').forEach(function(h){
+    h.addEventListener('click',function(){togglePicker(h.dataset.slot);});
+  });
+  container.querySelectorAll('.picker-option').forEach(function(o){
+    o.addEventListener('click',function(){
+      var parts=o.dataset.slot.split('-'),di=parseInt(parts[0]),mt=parts[1];
+      var listKey=mt==='b'?'breakfast':mt==='l'?'lunch':mt==='d'?'dinner':'family';
+      var meal=MEALS[listKey].find(function(m){return m.id===o.dataset.meal;})||null;
+      getPlan()[di][mt]=meal;
+      openPicker=null;persistPlan();renderPlanner();renderGrocery();
+    });
+  });
+  container.querySelectorAll('.picker-clear').forEach(function(b){
+    b.addEventListener('click',function(e){
+      e.stopPropagation();
+      var parts=b.dataset.slot.split('-');
+      getPlan()[parseInt(parts[0])][parts[1]]=null;
+      openPicker=null;persistPlan();renderPlanner();renderGrocery();
+    });
+  });
+  container.querySelectorAll('.picker-custom-save').forEach(function(b){
+    b.addEventListener('click',function(){
+      var slot=b.dataset.slot,parts=slot.split('-'),di=parseInt(parts[0]),mt=parts[1];
+      var name=document.getElementById('cname-'+slot).value.trim()||'Custom Meal';
+      var protein=parseInt(document.getElementById('cprot-'+slot).value)||0;
+      var cal=parseInt(document.getElementById('ccal-'+slot).value)||0;
+      getPlan()[di][mt]={id:'custom',emoji:'&#9998;',name:name,protein:protein,cal:cal,groceries:[]};
+      openPicker=null;persistPlan();renderPlanner();renderGrocery();
+    });
+  });
+
+  if(openPicker){
+    var el=document.getElementById('picker-'+openPicker);
+    if(el){el.classList.add('open');setTimeout(function(){el.scrollIntoView({behavior:'smooth',block:'nearest'});},50);}
+  }
+
+  var avgP=daysP?Math.round(totalP/daysP):0;
+  var avgC=daysP?Math.round(totalC/daysP):0;
+  document.getElementById('sum-protein').textContent=avgP+'g';
+  document.getElementById('sum-cal').textContent=avgC;
+  document.getElementById('sum-planned').textContent=daysP+'/7';
+}
+
+function makeSlot(dayIdx,type,label,badgeClass,meal,listKey){
+  var slotId=dayIdx+'-'+type;
+  var list=MEALS[listKey];
+  var isFam=type==='fd';
+  var opts='';
+  if(isFam){
+    var cats=[...new Set(list.map(function(m){return m.cat;}))];
+    cats.forEach(function(cat){
+      opts+='<div class="picker-cat">'+cat+'</div>';
+      list.filter(function(m){return m.cat===cat;}).forEach(function(m){
+        opts+='<div class="picker-option'+(meal&&meal.id===m.id?' selected':'')+'" data-slot="'+slotId+'" data-meal="'+m.id+'"><span class="picker-emoji">'+m.emoji+'</span><span class="picker-name">'+m.name+'</span></div>';
+      });
+    });
+  } else {
+    list.forEach(function(m){
+      opts+='<div class="picker-option'+(meal&&meal.id===m.id?' selected':'')+'" data-slot="'+slotId+'" data-meal="'+m.id+'"><span class="picker-emoji">'+m.emoji+'</span><span class="picker-name">'+m.name+'</span>'+(m.protein?'<span class="picker-meta"><span>'+m.protein+'g</span> &middot; '+m.cal+'cal</span>':'')+' </div>';
+    });
+  }
+  var macroFields=isFam
+    ?'<input id="cprot-'+slotId+'" type="hidden" value="0"><input id="ccal-'+slotId+'" type="hidden" value="0">'
+    :'<div class="picker-custom-row"><input id="cprot-'+slotId+'" type="number" placeholder="Protein (g)" min="0"><input id="ccal-'+slotId+'" type="number" placeholder="Calories" min="0"></div>';
+
+  return '<div class="meal-slot">'+
+    '<div class="meal-slot-header" data-slot="'+slotId+'">'+
+      '<span class="meal-type-badge '+badgeClass+'">'+label+'</span>'+
+      '<span class="meal-slot-name'+(meal?'':' empty')+'">'+(meal?meal.emoji+' '+meal.name:'Tap to add...')+'</span>'+
+      (meal&&meal.protein?'<span class="meal-slot-macros"><span class="meal-slot-protein">'+meal.protein+'g</span> &middot; '+meal.cal+'cal</span>':'')+
+    '</div>'+
+    '<div class="meal-picker" id="picker-'+slotId+'">'+
+      '<div style="padding:4px 0 6px;">'+
+        '<div class="picker-label">Choose a meal</div>'+
+        opts+
+        '<div class="picker-custom">'+
+          '<div class="picker-custom-title">&#9998; Custom meal</div>'+
+          '<input id="cname-'+slotId+'" type="text" placeholder="Meal name...">'+
+          macroFields+
+          '<button class="picker-custom-save" data-slot="'+slotId+'">Save &amp; Add &#10003;</button>'+
+        '</div>'+
+        (meal?'<button class="picker-clear reset-btn" data-slot="'+slotId+'" style="margin-top:6px;">&#10005; Remove this meal</button>':'')+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function togglePicker(slotId){
+  openPicker=openPicker===slotId?null:slotId;
+  renderPlanner();
+}
+
+// ─── GROCERY ──────────────────────────────────────────────────────────────────
+function renderGrocery(){
+  var wp=getPlan();
+  var itemMap={};
+  Object.values(wp).forEach(function(day){
+    [day.b,day.l,day.d,day.fd].forEach(function(meal){
+      if(!meal||!meal.groceries)return;
+      meal.groceries.forEach(function(g){itemMap[g]=(itemMap[g]||0)+1;});
+    });
+  });
+  var items=Object.keys(itemMap);
+  var container=document.getElementById('grocery-container');
+  if(!items.length){
+    container.innerHTML='<div class="grocery-empty"><span class="grocery-empty-icon">&#128722;</span>Plan some meals first and your grocery list will appear here automatically.</div>';
+    return;
+  }
+  var cats={
+    'Proteins & Dairy':['Protein powder','Chobani Greek yogurt','Ricotta cheese','Parmesan cheese','Shredded cheese','Eggs','Clear whey protein','Fresh mozzarella','Mozzarella','Cheddar cheese','Sour cream','Cheese'],
+    'Produce':['Banana','Mixed berries','Blueberries','Mixed vegetables','Salad mix','Mixed stir-fry vegetables','Broccoli','Peas','Bell peppers','Sweet potato','Tomato','Lettuce','Basil','Garlic','Eggplant','Lemon','Corn'],
+    'Pantry & Grains':['Peanut butter','Ground flaxseed','Protein granola','Marinara sauce','Canned lentil soup','White beans','Black beans','Lentils','Red lentils','Protein pasta','Brown rice','Soy sauce','Taco seasoning','Pesto sauce','Olive oil','Vegetable broth','Coconut milk','Curry powder','Balsamic glaze','Salsa','Minestrone soup','Coconut flakes'],
+    'Bread & Wraps':["Joseph's flax pita",'Taco shells','Whole grain bread','Sub rolls','Burger buns','Pita or buns','English muffins','Flour tortillas','Tostadas','Flatbread','Pizza dough'],
+    'Pasta & Rice':['Pasta','Ziti pasta','Macaroni','Orzo','Arborio rice','Rice','Quinoa','Gnocchi','Perogies'],
+    'Seafood':['Fish fillets','Shrimp'],
+    'Other':['Butter','Milk','Tater tots','Veggie burger patties','Portobello mushrooms','Falafel','Tzatziki','Toppings','Pizza (store-bought)']
+  };
+  var wk=getWeekKey(weekOffset);
+  var html='';
+  var used=new Set();
+  Object.entries(cats).forEach(function(entry){
+    var catName=entry[0],catItems=entry[1];
+    var matching=catItems.filter(function(ci){return itemMap[ci];});
+    if(!matching.length)return;
+    html+='<div class="grocery-category"><div class="grocery-cat-label">'+catName+'</div>';
+    matching.forEach(function(item){
+      used.add(item);
+      var key=wk+'_'+item.replace(/\W+/g,'_');
+      var chk=checkedGroceries[key]?'checked':'';
+      var cnt=itemMap[item]>1?' <span style="color:var(--amber);font-size:10px;font-weight:700;">x'+itemMap[item]+'</span>':'';
+      html+='<div class="grocery-item '+chk+'" onclick="toggleGrocery(\''+key+'\',this)"><div class="grocery-cb"><span class="grocery-cb-inner">&#10003;</span></div><span class="grocery-item-name">'+item+cnt+'</span></div>';
+    });
+    html+='</div>';
+  });
+  var extra=items.filter(function(i){return !used.has(i);});
+  if(extra.length){
+    html+='<div class="grocery-category"><div class="grocery-cat-label">Other</div>';
+    extra.forEach(function(item){
+      var key=wk+'_'+item.replace(/\W+/g,'_');
+      var chk=checkedGroceries[key]?'checked':'';
+      html+='<div class="grocery-item '+chk+'" onclick="toggleGrocery(\''+key+'\',this)"><div class="grocery-cb"><span class="grocery-cb-inner">&#10003;</span></div><span class="grocery-item-name">'+item+'</span></div>';
+    });
+    html+='</div>';
+  }
+  container.innerHTML=html;
+}
+
+function toggleGrocery(key,el){
+  checkedGroceries[key]=!checkedGroceries[key];
+  el.classList.toggle('checked',checkedGroceries[key]);
+  persistGrocery();
+}
+function resetGrocery(){
+  var wk=getWeekKey(weekOffset);
+  Object.keys(checkedGroceries).forEach(function(k){if(k.indexOf(wk)===0)delete checkedGroceries[k];});
+  persistGrocery();
+  renderGrocery();
+}
+
+// ─── CONTROLS ─────────────────────────────────────────────────────────────────
+function changeWeek(dir){
+  weekOffset+=dir;
+  openPicker=null;
+  var key=getWeekKey(weekOffset);
+  if(!plan[key]){
+    var saved=loadData(key,null);
+    plan[key]=saved||emptyWeek();
+  }
+  renderPlanner();
+  renderGrocery();
+}
+function resetWeek(){
+  var key=getWeekKey(weekOffset);
+  plan[key]=emptyWeek();
+  openPicker=null;
+  saveData(key,plan[key]);
+  renderPlanner();
+  renderGrocery();
+}
+function switchTab(el,panelId){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  el.classList.add('active');
+  document.getElementById('panel-'+panelId).classList.add('active');
+  if(panelId==='grocery')renderGrocery();
+}
+
+init();
+</script>
+</body>
+</html>
